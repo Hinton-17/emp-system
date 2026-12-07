@@ -1,0 +1,3 @@
+pymongo
+pymysql
+python-dotenv
