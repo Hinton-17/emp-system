@@ -1,0 +1,67 @@
+============================================================
+项目二 测试与报告数据采集
+============================================================
+
+【测试1】10 并发工号唯一性
+  起始 next_val=1000，生成: EMP1001, EMP1000, EMP1003, EMP1006, EMP1004, EMP1005, EMP1002, EMP1007, EMP1008, EMP1009
+  不同工号数=10 / 10  -> PASS
+
+【测试2】乐观锁并发冲突
+  并发结果: ['OK', 'CONFLICT']
+  成功1/冲突1 -> PASS
+
+【测试3】Outbox 同步延迟 P50/P95（样本 20）
+  投递成功=22 失败=0
+  延迟 P50=973ms  P95=1034ms  最大=1048ms
+  -> CHECK
+
+【测试4a】MySQL EXPLAIN 索引对比
+  走索引(dept_id,status): key=idx_dept_status type=ref rows=6
+  无索引(name模糊):     key=None type=ALL rows=21
+  -> PASS
+
+【测试4b】MongoDB explain 索引对比
+  有索引 idx_name: stage=FETCH docsExamined=1
+  强制全表扫描:   stage=COLLSCAN docsExamined=21
+
+【测试5】两库对账 F7
+  MySQL=21 MongoDB=21 差异=0
+  -> PASS
+
+============================================================
+汇总（写进报告的实测数据）
+============================================================
+{
+  "concurrent": true,
+  "lock": true,
+  "delay": {
+    "p50": 973,
+    "p95": 1034,
+    "max": 1048,
+    "ok": 22
+  },
+  "mysql_explain": {
+    "with_index": {
+      "key": "idx_dept_status",
+      "type": "ref",
+      "rows": 6
+    },
+    "no_index": {
+      "key": null,
+      "type": "ALL",
+      "rows": 21
+    }
+  },
+  "mongo_explain": {
+    "indexed_stage": "FETCH",
+    "indexed_docs": 1,
+    "scan_stage": "COLLSCAN",
+    "scan_docs": 21
+  },
+  "reconcile": {
+    "mysql_count": 21,
+    "mongo_count": 21,
+    "diff_count": 0,
+    "consistent": true
+  }
+}

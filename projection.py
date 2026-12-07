@@ -6,7 +6,7 @@
 结果文档一致，不会产生重复或脏数据。
 """
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 
 
 def _payload_of(event):
@@ -43,14 +43,14 @@ def _refresh_dept_stats(mgdb, dept_name):
             'avg_salary': round(r['avg_salary'] or 0, 2),
             'max_salary': round(r['max_salary'] or 0, 2),
             'min_salary': round(r['min_salary'] or 0, 2),
-            'updated_at': datetime.now(timezone.utc),
+            'updated_at': datetime.now(),
         }
     else:
         doc = {
             'dept_name': dept_name,
             'emp_count': 0, 'active_count': 0,
             'avg_salary': 0, 'max_salary': 0, 'min_salary': 0,
-            'updated_at': datetime.now(timezone.utc),
+            'updated_at': datetime.now(),
         }
     mgdb.dept_stats.update_one({'dept_name': dept_name}, {'$set': doc}, upsert=True)
 
@@ -60,7 +60,7 @@ def apply_event(mgdb, event):
     etype = event['event_type']
     emp_no = event['aggregate_id']
     payload = _payload_of(event)
-    now = datetime.now(timezone.utc)
+    now = datetime.now()   # 与 MySQL 的 created_at 同为本地时间，避免时区差导致延迟为负
 
     common = {
         'synced_at': now,
@@ -115,5 +115,5 @@ def apply_event(mgdb, event):
     created = event.get('created_at')
     delay_ms = 0
     if isinstance(created, datetime):
-        delay_ms = int((now - created.replace(tzinfo=timezone.utc)).total_seconds() * 1000)
+        delay_ms = max(0, int((now - created).total_seconds() * 1000))
     return delay_ms, dept_name
