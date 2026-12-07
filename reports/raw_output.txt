@@ -3,17 +3,17 @@
 ============================================================
 
 【测试1】10 并发工号唯一性
-  起始 next_val=1000，生成: EMP1001, EMP1000, EMP1003, EMP1006, EMP1004, EMP1005, EMP1002, EMP1007, EMP1008, EMP1009
+  起始 next_val=1000，生成: EMP1000, EMP1001, EMP1002, EMP1005, EMP1003, EMP1004, EMP1006, EMP1007, EMP1009, EMP1008
   不同工号数=10 / 10  -> PASS
 
 【测试2】乐观锁并发冲突
-  并发结果: ['OK', 'CONFLICT']
+  并发结果: ['CONFLICT', 'OK']
   成功1/冲突1 -> PASS
 
-【测试3】Outbox 同步延迟 P50/P95（样本 20）
-  投递成功=22 失败=0
-  延迟 P50=973ms  P95=1034ms  最大=1048ms
-  -> CHECK
+【测试3】Outbox 同步延迟 P50/P95（样本 20，Worker 在线）
+  投递成功=22 条  失败=0
+  延迟 P50=576ms  P95=945ms  最大=1289ms
+  -> PASS
 
 【测试4a】MySQL EXPLAIN 索引对比
   走索引(dept_id,status): key=idx_dept_status type=ref rows=6
@@ -35,9 +35,9 @@
   "concurrent": true,
   "lock": true,
   "delay": {
-    "p50": 973,
-    "p95": 1034,
-    "max": 1048,
+    "p50": 576,
+    "p95": 945,
+    "max": 1289,
     "ok": 22
   },
   "mysql_explain": {

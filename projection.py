@@ -55,8 +55,20 @@ def _refresh_dept_stats(mgdb, dept_name):
     mgdb.dept_stats.update_one({'dept_name': dept_name}, {'$set': doc}, upsert=True)
 
 
-def apply_event(mgdb, event):
-    """投影单条事件。返回 (延迟毫秒, 部门名)，供测试统计 P50/P95 用。"""
+def refresh_all_stats(mgdb):
+    """整批投影完成后，一次性重算所有部门统计（比逐条重算快一个数量级）。"""
+    names = mgdb.employee_wide.distinct('dept_name', {'deleted': False})
+    for name in names:
+        _refresh_dept_stats(mgdb, name)
+    return names
+
+
+def apply_event(mgdb, event, refresh_stats=True):
+    """投影单条事件。返回 (延迟毫秒, 部门名)，供测试统计 P50/P95 用。
+
+    refresh_stats=False 时跳过部门统计重算，由调用方在整批处理完后
+    统一调用 refresh_all_stats() 一次算完，避免每条事件都做全表聚合。
+    """
     etype = event['event_type']
     emp_no = event['aggregate_id']
     payload = _payload_of(event)
@@ -99,7 +111,7 @@ def apply_event(mgdb, event):
         raise ValueError('未知事件类型: %s' % etype)
 
     dept_name = payload.get('dept_name')
-    if dept_name:
+    if dept_name and refresh_stats:
         _refresh_dept_stats(mgdb, dept_name)
 
     # 审计日志：每次投影都留痕，TTL 90 天自动清理

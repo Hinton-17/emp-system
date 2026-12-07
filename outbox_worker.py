@@ -14,7 +14,7 @@
 import argparse
 import time
 from db import mysql_conn, mongo_db
-from projection import apply_event
+from projection import apply_event, refresh_all_stats
 
 MAX_RETRY = 5
 
@@ -40,7 +40,8 @@ def process_batch(batch_size=50, verbose=True):
         mg = mongo_db()
         for ev in events:
             try:
-                delay_ms, _ = apply_event(mg, ev)
+                # 逐条投影时不重算统计，整批结束后统一算一次（性能优化）
+                delay_ms, _ = apply_event(mg, ev, refresh_stats=False)
                 delays.append(delay_ms)
                 with conn.cursor() as cur:
                     cur.execute("UPDATE outbox_event SET status=1 WHERE event_id=%s",
@@ -63,6 +64,9 @@ def process_batch(batch_size=50, verbose=True):
                 if verbose:
                     print('  [FAIL] event#%d %s  原因=%s'
                           % (ev['event_id'], ev['aggregate_id'], e))
+        # 整批投影完毕，统一重算部门统计
+        if events:
+            refresh_all_stats(mg)
         return ok, fail, delays
     finally:
         conn.close()
