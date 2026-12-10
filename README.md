@@ -15,6 +15,7 @@
 | MongoDB | 9.0.2 | 派生库（只读） |
 | Python | 3.13 | 业务逻辑 / Worker / 测试 |
 | pymysql / pymongo / python-dotenv | — | 数据库驱动与配置 |
+| Flask | 3.1 | Web 展示层（浏览器演示，只读派生库） |
 | Trae CN | 3.4 | IDE 与终端 |
 | Navicat / MongoDB Compass | — | 数据库可视化 |
 
@@ -37,6 +38,7 @@ emp-system/
 ├── reconcile.py               F7 两库对账
 ├── generate_data.py           测试数据生成
 ├── app.py                     CLI 演示入口（F1–F7 菜单）
+├── web_app.py                 Flask Web 演示入口（浏览器访问，F1–F7 全覆盖）
 ├── tests/test_all.py          测试与数据采集
 ├── reports/                   测试结果与原始输出
 ├── docs/实训报告.md            完整实训报告
@@ -58,6 +60,8 @@ python -m venv .venv
 .\.venv\Scripts\activate
 python -m pip install -r requirements.txt
 ```
+
+> Web 版还需装 Flask：`python -m pip install flask`（已加入 requirements.txt）。
 
 > 若 `python` 不可用，用完整路径：
 > `& "C:\Users\Z1o2v\.workbuddy\binaries\python\versions\3.13.12\python.exe" -m venv .venv`
@@ -85,7 +89,29 @@ MONGO_URI=mongodb://localhost:27017
 
 ## 四、运行与演示
 
-### 方式 A：一条龙演示（推荐答辩用）
+### 方式 0：Web 浏览器演示（⭐ 最直观，推荐答辩首-show）
+
+```powershell
+# 在项目根目录
+python web_app.py
+```
+
+然后用浏览器打开 **http://127.0.0.1:5000** 。页面顶部导航即 F1–F7 的展示：
+
+| 页面 | 地址 | 对应需求 |
+|---|---|---|
+| 员工列表 | `/` | F1 分页/部门/入职时间/排序/关键字筛选 |
+| 员工详情 | `/employee/EMP1010` | F2 主档 + 弹性档案（技能/项目/证书）+ 薪资流水 + 审计日志 |
+| 新增员工 | `/add` | F3 白名单校验 + 工号由 MySQL 生成 |
+| 修改员工 | 详情页点"修改员工" | F4 乐观锁 + 薪资流水留痕 |
+| 删除/恢复 | 详情页按钮 | F5 软删除 |
+| 部门统计 | `/stats` | F6 物化视图秒开 |
+| 两库对账 | `/reconcile` | F7 差异清单 |
+| 审计日志 | `/audit` | op_log 投影留痕 |
+
+> **关键演示点**：在 Web 页新增/修改/删除后，MongoDB 列表**不会立刻变化**——点页面顶部的金色"⟳ 立即同步"按钮（或命令行 `python outbox_worker.py --once`），再刷新列表才能看到。这一步直观展示了 Outbox 最终一致性，务必在答辩时演示。
+
+### 方式 A：一条龙演示（命令行菜单）
 
 ```powershell
 # 1) 造 30 条测试数据（只写 MySQL + Outbox）
